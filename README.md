@@ -26,6 +26,7 @@ Full performance attribution — equity curve, drawdown analysis, rolling Sharpe
 > Starting capital ₹1,00,000 · Period 2019–2024 · 15-min bars · NSE Nifty 50
 
 **[▶ View Interactive Backtest Chart](https://moharajop7z.github.io/project-01-momentum/backtest_results.html)**
+**[▶ View Interactive index_page](https://moharajop7z.github.io/project-01-momentum/index.html)**
 
 ---
 
@@ -174,7 +175,7 @@ nbformat>=5.9
 
 | # | Project | Stack |
 |---|---|---|
-| **01** | **Momentum Strategy Backtester** ← you are here | Python · Pandas · Plotly |
+| **01** | **Momentum Strategy Backtester**  | Python · Pandas · Plotly |
 | 02 | [Market Data Dashboard](#) | Plotly · FastAPI · Anomaly Detection |
 | 03 | [ML Return Predictor](#) | XGBoost · LightGBM · Feature Engineering |
 | 04 | [ESG Sentiment Analyser](#) | NLTK · Web Scraping · NLP |
