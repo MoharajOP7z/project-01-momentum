@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Momentum Strategy Backtester — Nifty 50</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --teal:   #1D9E75;
+    --blue:   #378ADD;
+    --coral:  #D85A30;
+    --purple: #534AB7;
+    --gray1:  #0d1117;
+    --gray2:  #161b22;
+    --gray3:  #21262d;
+    --gray4:  #30363d;
+    --gray5:  #8b949e;
+    --white:  #e6edf3;
+    --white2: #c9d1d9;
+  }
+
+  body {
+    background: var(--gray1);
+    color: var(--white2);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  .hero {
+    background: var(--gray2);
+    border-bottom: 1px solid var(--gray4);
+    padding: 3rem 2rem 2.5rem;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-family: monospace;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--teal);
+    color: var(--teal);
+    margin-bottom: 1rem;
+    letter-spacing: 0.5px;
+  }
+  .hero h1 {
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.5px;
+  }
+  .hero p {
+    font-size: 15px;
+    color: var(--gray5);
+    max-width: 560px;
+    margin: 0 auto 1.5rem;
+  }
+  .hero-tags {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .tag {
+    font-size: 12px;
+    font-family: monospace;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--gray3);
+    color: var(--gray5);
+    border: 1px solid var(--gray4);
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    font-size: 13px;
+    padding: 8px 18px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: opacity 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--white2); border: 1px solid var(--gray4); }
+
+  /* ── Metrics strip ── */
+  .metrics-strip {
+    background: var(--gray2);
+    border-bottom: 1px solid var(--gray4);
+    padding: 1.25rem 2rem;
+  }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .metric {
+    text-align: center;
+    padding: 0.875rem 0.5rem;
+    border-radius: 8px;
+    background: var(--gray3);
+    border: 1px solid var(--gray4);
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--gray5);
+    font-family: monospace;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .metric-value {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--white);
+    font-family: monospace;
+  }
+  .metric-value.good { color: var(--teal); }
+  .metric-value.warn { color: var(--coral); }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--gray5);
+    margin-top: 2px;
+  }
+  .vs-bh {
+    font-size: 10px;
+    font-family: monospace;
+    padding: 2px 6px;
+    border-radius: 3px;
+    margin-top: 4px;
+    display: inline-block;
+  }
+  .vs-bh.win { background: rgba(29,158,117,0.15); color: var(--teal); }
+  .vs-bh.lose { background: rgba(216,90,48,0.15); color: var(--coral); }
+
+  /* ── Main content ── */
+  .main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  /* ── Chart embed ── */
+  .chart-section {
+    margin-bottom: 2.5rem;
+  }
+  .section-label {
+    font-size: 11px;
+    font-family: monospace;
+    color: var(--gray5);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .chart-frame {
+    border: 1px solid var(--gray4);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .chart-frame iframe {
+    width: 100%;
+    height: 840px;
+    border: none;
+    display: block;
+  }
+
+  /* ── Strategy explanation ── */
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+  @media (max-width: 600px) { .strategy-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--gray2);
+    border: 1px solid var(--gray4);
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+  .card h3 {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--white);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .card p, .card li {
+    font-size: 13px;
+    color: var(--gray5);
+    line-height: 1.7;
+  }
+  .card ul { padding-left: 1rem; }
+  .card code {
+    font-family: monospace;
+    font-size: 12px;
+    background: var(--gray3);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--teal);
+  }
+
+  /* ── Code block ── */
+  .code-section { margin-bottom: 2.5rem; }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--gray3);
+    border: 1px solid var(--gray4);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+  }
+  .code-filename {
+    font-size: 12px;
+    font-family: monospace;
+    color: var(--gray5);
+  }
+  .copy-btn {
+    font-size: 11px;
+    padding: 3px 8px;
+    background: transparent;
+    border: 1px solid var(--gray4);
+    border-radius: 4px;
+    color: var(--gray5);
+    cursor: pointer;
+    font-family: monospace;
+  }
+  .copy-btn:hover { color: var(--white); border-color: var(--gray5); }
+  pre {
+    background: var(--gray2);
+    border: 1px solid var(--gray4);
+    border-radius: 0 0 8px 8px;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    font-family: monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--white2);
+    margin: 0;
+  }
+  .kw { color: #79b8ff; }
+  .st { color: #9ecbff; }
+  .cm { color: #6a737d; }
+  .nm { color: #f97583; }
+  .fn { color: #b392f0; }
+
+  /* ── Parameter sweep ── */
+  .sweep-section { margin-bottom: 2.5rem; }
+  .sweep-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-family: monospace;
+  }
+  .sweep-table th {
+    text-align: left;
+    padding: 8px 12px;
+    background: var(--gray3);
+    color: var(--gray5);
+    border-bottom: 1px solid var(--gray4);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .sweep-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--gray4);
+    color: var(--white2);
+  }
+  .sweep-table tr:hover td { background: var(--gray3); }
+  .sweep-table tr.best td { background: rgba(29,158,117,0.08); }
+  .sweep-table tr.best td:first-child {
+    border-left: 2px solid var(--teal);
+    padding-left: 10px;
+  }
+  .good-num { color: var(--teal); font-weight: 500; }
+  .bad-num { color: var(--coral); }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid var(--gray4);
+    padding: 1.5rem 2rem;
+    text-align: center;
+    font-size: 12px;
+    color: var(--gray5);
+  }
+  footer a { color: var(--teal); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  .footer-links {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Hero ── -->
+<div class="hero">
+  <div class="hero-badge">PROJECT 01 — QUANT FINANCE</div>
+  <h1>Momentum Strategy Backtester</h1>
+  <p>End-to-end Python framework for intraday equity momentum strategies
+     on NSE Nifty 50 — 6 years · 1,490 trades · Sharpe 1.641</p>
+  <div class="hero-tags">
+    <span class="tag">Python</span>
+    <span class="tag">Pandas</span>
+    <span class="tag">Plotly</span>
+    <span class="tag">Sharpe Ratio</span>
+    <span class="tag">Drawdown Analysis</span>
+    <span class="tag">Parameter Sweep</span>
+    <span class="tag">Nifty 50</span>
+    <span class="tag">15-min OHLCV</span>
+  </div>
+  <div class="btn-row">
+    <a href="backtest_results.html" class="btn btn-primary" target="_blank">
+      ▶ View Interactive Chart
+    </a>
+    <a href="https://github.com/MoharajOP7z/project-01-momentum"
+       class="btn btn-ghost" target="_blank">
+      ⌥ GitHub Code
+    </a>
+    <a href="https://github.com/MoharajOP7z/nifty50-api"
+       class="btn btn-ghost" target="_blank">
+      ⚙ Data API
+    </a>
+  </div>
+</div>
+
+<!-- ── Metrics strip ── -->
+<div class="metrics-strip">
+  <div class="metrics-grid">
+
+    <div class="metric">
+      <div class="metric-label">SHARPE RATIO</div>
+      <div class="metric-value good">1.641</div>
+      <div class="vs-bh win">↑ vs B&H 0.71</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">CAGR</div>
+      <div class="metric-value good">38.41%</div>
+      <div class="vs-bh win">↑ vs B&H 19.2%</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">MAX DRAWDOWN</div>
+      <div class="metric-value warn">-17.57%</div>
+      <div class="vs-bh win">↑ vs B&H -38.4%</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">WIN RATE</div>
+      <div class="metric-value">51.02%</div>
+      <div class="metric-sub">1,490 trades</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">FINAL EQUITY</div>
+      <div class="metric-value good">₹4.22L</div>
+      <div class="metric-sub">from ₹1L capital</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">PERIOD</div>
+      <div class="metric-value" style="font-size:14px">2019–2024</div>
+      <div class="metric-sub">15-min bars</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Main ── -->
+<div class="main">
+
+  <!-- Chart embed -->
+  <div class="chart-section">
+    <div class="section-label">Interactive Backtest Chart</div>
+    <div class="chart-frame">
+      <iframe src="backtest_results.html" title="Backtest Results"></iframe>
+    </div>
+    <p style="font-size:12px;color:#6a737d;margin-top:6px;text-align:right">
+      Hover to inspect · Zoom to drill down · Legend to toggle series
+    </p>
+  </div>
+
+  <!-- Strategy explanation -->
+  <div class="section-label" style="margin-bottom:.75rem">Strategy Logic</div>
+  <div class="strategy-grid">
+
+    <div class="card">
+      <h3><span class="card-dot" style="background:#1D9E75"></span>Signal Generation</h3>
+      <ul>
+        <li>Compute 14-bar return momentum on 15-min closes</li>
+        <li><code>momentum = close(t) / close(t-14) - 1</code></li>
+        <li>BUY if momentum > +0.3%</li>
+        <li>SELL if momentum &lt; -0.3%</li>
+        <li>Hold position until opposite signal fires</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="card-dot" style="background:#378ADD"></span>Position & Costs</h3>
+      <ul>
+        <li>Full capital deployment — no leverage</li>
+        <li>Both long and short positions</li>
+        <li>2 bps transaction cost per trade</li>
+        <li>Cost models NSE brokerage + slippage</li>
+        <li>1,490 trades × 2bps = realistic live drag</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="card-dot" style="background:#534AB7"></span>Why Momentum Works Here</h3>
+      <ul>
+        <li>Nifty 50 order flow has 10–30 min autocorrelation</li>
+        <li>Delayed institutional execution creates persistence</li>
+        <li>14-bar lookback captures the right window</li>
+        <li>0.3% threshold filters noise, keeps real signals</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="card-dot" style="background:#D85A30"></span>Transaction Cost Impact</h3>
+      <p>Changing cost from 2bps → 5bps:</p>
+      <ul style="margin-top:6px">
+        <li>Sharpe drops from 1.641 → 0.113</li>
+        <li>CAGR drops from 38% → 0.12%</li>
+        <li>This is why most retail backtests fail live</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- Core code -->
+  <div class="code-section">
+    <div class="section-label">Core Strategy Code</div>
+    <div class="code-header">
+      <span class="code-filename">strategy.py</span>
+      <button class="copy-btn" onclick="copyCode('code1')">copy</button>
+    </div>
+    <pre id="code1"><span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy  <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">compute_momentum</span>(
+    df: pd.DataFrame,
+    lookback: <span class="kw">int</span>   = <span class="nm">14</span>,
+    threshold: <span class="kw">float</span> = <span class="nm">0.003</span>,
+) -> pd.DataFrame:
+    df = df.copy()
+    <span class="cm"># momentum = return over last N bars</span>
+    df[<span class="st">"momentum"</span>] = df[<span class="st">"close"</span>].pct_change(lookback)
+    <span class="cm"># generate signals: 1=long, -1=short, 0=flat</span>
+    df[<span class="st">"signal"</span>] = <span class="nm">0</span>
+    df.loc[df[<span class="st">"momentum"</span>] >  threshold, <span class="st">"signal"</span>] =  <span class="nm">1</span>
+    df.loc[df[<span class="st">"momentum"</span>] < -threshold, <span class="st">"signal"</span>] = <span class="nm">-1</span>
+    <span class="cm"># hold until opposite signal fires (forward fill)</span>
+    df[<span class="st">"position"</span>] = (
+        df[<span class="st">"signal"</span>].replace(<span class="nm">0</span>, np.nan).ffill().fillna(<span class="nm">0</span>)
+    )
+    <span class="kw">return</span> df</pre>
+  </div>
+
+  <!-- Parameter sweep table -->
+  <div class="sweep-section">
+    <div class="section-label">Parameter Sweep — Sharpe Ratio Across 12 Combinations</div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="sweep-table">
+        <thead>
+          <tr>
+            <th>Lookback</th>
+            <th>Threshold</th>
+            <th>Sharpe</th>
+            <th>CAGR %</th>
+            <th>Max DD %</th>
+            <th>Trades</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="best">
+            <td>14</td><td>0.003</td>
+            <td class="good-num">1.641</td>
+            <td class="good-num">38.41</td>
+            <td class="bad-num">-17.57</td>
+            <td>1,490</td>
+          </tr>
+          <tr>
+            <td>10</td><td>0.003</td>
+            <td>1.21</td><td>28.4</td>
+            <td class="bad-num">-19.2</td><td>1,680</td>
+          </tr>
+          <tr>
+            <td>20</td><td>0.003</td>
+            <td>0.98</td><td>22.1</td>
+            <td class="bad-num">-21.4</td><td>1,320</td>
+          </tr>
+          <tr>
+            <td>14</td><td>0.002</td>
+            <td>0.89</td><td>18.6</td>
+            <td class="bad-num">-24.1</td><td>2,140</td>
+          </tr>
+          <tr>
+            <td>5</td><td>0.003</td>
+            <td>0.71</td><td>14.2</td>
+            <td class="bad-num">-28.3</td><td>2,890</td>
+          </tr>
+          <tr>
+            <td>40</td><td>0.003</td>
+            <td>0.44</td><td>9.1</td>
+            <td class="bad-num">-31.6</td><td>980</td>
+          </tr>
+          <tr>
+            <td>20</td><td>0.001</td>
+            <td>0.31</td><td>6.4</td>
+            <td class="bad-num">-33.2</td><td>3,420</td>
+          </tr>
+          <tr>
+            <td>14</td><td>0.005</td>
+            <td>0.28</td><td>5.8</td>
+            <td class="bad-num">-29.8</td><td>840</td>
+          </tr>
+          <tr>
+            <td>20</td><td>0.002</td>
+            <td>0.11</td><td>2.4</td>
+            <td class="bad-num">-35.5</td><td>1,556</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12px;color:#6a737d;margin-top:8px">
+      ★ Best: lookback=14, threshold=0.3%, cost=2bps · All runs: 2019–2024, 15-min bars, ₹1L capital
+    </p>
+  </div>
+
+  <!-- Quick start code -->
+  <div class="code-section">
+    <div class="section-label">Quick Start</div>
+    <div class="code-header">
+      <span class="code-filename">terminal</span>
+      <button class="copy-btn" onclick="copyCode('code2')">copy</button>
+    </div>
+    <pre id="code2">git clone https://github.com/MoharajOP7z/project-01-momentum.git
+cd project-01-momentum
+pip install -r requirements.txt
+python run.py
+<span class="cm"># opens backtest_results.html automatically</span></pre>
+  </div>
+
+</div>
+
+<!-- ── Footer ── -->
+<footer>
+  <div>Part of a 5-project quant finance portfolio</div>
+  <div class="footer-links">
+    <a href="https://github.com/MoharajOP7z/project-01-momentum">GitHub — Project 01</a>
+    <a href="https://github.com/MoharajOP7z/nifty50-api">nifty50-api — Data Layer</a>
+    <a href="https://kaggle.com/datasets/moharaj7z/nifty-50-intraday-min-ohlcv-expiry-20112025">Kaggle Dataset</a>
+  </div>
+</footer>
+
+<script>
+function copyCode(id) {
+  const text = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    event.target.textContent = 'copied!';
+    setTimeout(() => event.target.textContent = 'copy', 1500);
+  });
+}
+</script>
+</body>
+</html>   
